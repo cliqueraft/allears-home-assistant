@@ -12,8 +12,8 @@
         }
       },
       "webhook_url": {
-        "title": "Connect the AllEars app",
-        "description": "**1. Copy this URL** (phone on the same Wi-Fi as Home Assistant):\n\n`{webhook_url}`\n\nAway from home, use this one instead: `{remote_url}`\n\n**2. In AllEars**, open a flow, add the action **Trigger Webhook** and paste the URL. Add it to every flow you want Home Assistant to hear about.\n\n**3. In AllEars → Settings**, tap **Sync Flows with Home Assistant** so your flows show up in automations and on the dashboard card.\n\nSelect **Submit** to finish. You can see this URL again under the integration's **Configure** button."
+        "title": "Pair the AllEars app",
+        "description": "**In AllEars**, open a flow, add the action **Trigger Webhook** and tap **Scan QR**:\n\n{qr_code}\n\nAllEars asks whether to use the home network address or the remote one, and offers to update your other flows.\n\nCan't scan? Copy this URL instead (phone on the same Wi-Fi as Home Assistant):\n`{webhook_url}`\n\nAway from home: `{remote_url}`\n\nSelect **Submit** to finish. The QR code is also under the integration's **Configure** button."
       }
     },
     "error": {
@@ -28,10 +28,18 @@
     "step": {
       "init": {
         "title": "AllEars phone settings",
-        "description": "Webhook URL for the AllEars app:\n\n`{webhook_url}`\n\nAway from home: `{remote_url}`\n\nWebhook ID: `{webhook_id}` (cannot be changed)",
+        "description": "Scan this in AllEars (flow → **Trigger Webhook** → **Scan QR**) to pair the phone again:\n\n{qr_code}\n\nHome network: `{webhook_url}`\n\nAway from home: `{remote_url}`",
         "data": {
-          "device_name": "Phone name"
+          "device_name": "Phone name",
+          "new_webhook": "Replace the webhook URL"
+        },
+        "data_description": {
+          "new_webhook": "Makes a new, longer secret URL and stops the old one. Use it if the URL leaked, or if this phone was added before version 1.3. You will scan the new QR code in AllEars next."
         }
+      },
+      "new_webhook": {
+        "title": "Scan the new QR code",
+        "description": "In AllEars, open any flow with **Trigger Webhook**, tap **Scan QR** and scan this. AllEars offers to update every flow at once.\n\n{qr_code}\n\nHome network: `{webhook_url}`\n\nAway from home: `{remote_url}`\n\n**The old URL stops working when you select Submit.**"
       }
     }
   },
@@ -56,11 +64,48 @@
       },
       "last_seen": {
         "name": "Last seen"
+      },
+      "detections_today": {
+        "name": "Detections today",
+        "state_attributes": {
+          "by_flow": {
+            "name": "By flow"
+          },
+          "by_sound": {
+            "name": "By sound"
+          },
+          "top_sound": {
+            "name": "Most heard"
+          }
+        }
+      },
+      "last_confidence": {
+        "name": "Confidence"
       }
     },
     "binary_sensor": {
       "sound_active": {
         "name": "Sound active"
+      },
+      "flow_active": {
+        "name": "Flow",
+        "state_attributes": {
+          "flow_name": {
+            "name": "Flow"
+          },
+          "sound_class": {
+            "name": "Last sound"
+          },
+          "confidence": {
+            "name": "Confidence"
+          },
+          "last_heard": {
+            "name": "Last heard"
+          },
+          "detections_today": {
+            "name": "Detections today"
+          }
+        }
       }
     },
     "select": {

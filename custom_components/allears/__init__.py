@@ -99,6 +99,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         sw_version=VERSION,
     )
     coordinator.device_id = device.id
+    coordinator.async_start()
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
@@ -125,8 +126,16 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        ha_webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID])
-        hass.data[DOMAIN].pop(entry.entry_id, None)
+        coordinator: AllEarsDataUpdateCoordinator | None = hass.data[DOMAIN].pop(
+            entry.entry_id, None
+        )
+        # Unregister the id that was registered at setup: after "replace
+        # webhook URL" entry.data already holds the new one, and the old URL
+        # must stop working.
+        old_id = coordinator.webhook_id if coordinator else None
+        ha_webhook.async_unregister(hass, old_id or entry.data[CONF_WEBHOOK_ID])
+        if coordinator is not None:
+            await coordinator.async_stop()
 
     return unload_ok
 

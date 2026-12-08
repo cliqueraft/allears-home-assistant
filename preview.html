@@ -51,6 +51,11 @@
         'binary_sensor.bedroom_phone_sound_active': ent('binary_sensor.bedroom_phone_sound_active', 'd1', 'sound_active'),
         'sensor.bedroom_phone_last_seen': ent('sensor.bedroom_phone_last_seen', 'd1', 'last_seen'),
         'select.bedroom_phone_flow_filter': ent('select.bedroom_phone_flow_filter', 'd1', 'active_flow_filter'),
+        'sensor.bedroom_phone_detections_today': ent('sensor.bedroom_phone_detections_today', 'd1', 'detections_today'),
+        'sensor.bedroom_phone_confidence': ent('sensor.bedroom_phone_confidence', 'd1', 'last_confidence'),
+        'binary_sensor.bedroom_phone_nursery': ent('binary_sensor.bedroom_phone_nursery', 'd1', 'flow_active'),
+        'binary_sensor.bedroom_phone_security': ent('binary_sensor.bedroom_phone_security', 'd1', 'flow_active'),
+        'binary_sensor.bedroom_phone_doorbell': ent('binary_sensor.bedroom_phone_doorbell', 'd1', 'flow_active'),
         'sensor.kitchen_tablet_last_sound': ent('sensor.kitchen_tablet_last_sound', 'd2', 'last_sound'),
         'binary_sensor.kitchen_tablet_sound_active': ent('binary_sensor.kitchen_tablet_sound_active', 'd2', 'sound_active'),
         'select.kitchen_tablet_flow_filter': ent('select.kitchen_tablet_flow_filter', 'd2', 'active_flow_filter'),
@@ -61,14 +66,23 @@
         'binary_sensor.bedroom_phone_sound_active': { state: 'off', attributes: {} },
         'sensor.bedroom_phone_last_seen': { state: iso(now - 60000), attributes: {} },
         'select.bedroom_phone_flow_filter': { state: 'All Flows', attributes: { options: ['All Flows', 'Nursery', 'Security', 'Doorbell'] } },
+        'sensor.bedroom_phone_detections_today': { state: '14', attributes: { top_sound: 'Baby cry, infant cry', by_flow: { Nursery: 9, Doorbell: 4, Security: 1 }, by_sound: { 'Baby cry, infant cry': 9, Doorbell: 4, Glass: 1 } } },
+        'sensor.bedroom_phone_confidence': { state: '91', attributes: { unit_of_measurement: '%' } },
+        'binary_sensor.bedroom_phone_nursery': { entity_id: 'binary_sensor.bedroom_phone_nursery', state: 'off', attributes: { flow_name: 'Nursery', sound_class: 'Baby cry, infant cry', last_heard: iso(now - 120000), detections_today: 9 } },
+        'binary_sensor.bedroom_phone_security': { entity_id: 'binary_sensor.bedroom_phone_security', state: 'off', attributes: { flow_name: 'Security', sound_class: 'Glass', last_heard: iso(now - 3600e3 * 5), detections_today: 1 } },
+        'binary_sensor.bedroom_phone_doorbell': { entity_id: 'binary_sensor.bedroom_phone_doorbell', state: 'off', attributes: { flow_name: 'Doorbell', sound_class: 'Doorbell', last_heard: iso(now - 3600e3 * 2), detections_today: 4 } },
         'sensor.kitchen_tablet_last_sound': { state: 'unknown', attributes: {} },
         'binary_sensor.kitchen_tablet_sound_active': { state: 'off', attributes: {} },
         'select.kitchen_tablet_flow_filter': { state: 'All Flows', attributes: { options: ['All Flows'] } },
       },
       callService: (d, s, data) => console.log('callService', d, s, data),
       callWS: async (msg) => ({ [msg.entity_ids[0]]: msg.entity_ids[0].startsWith('sensor.bedroom') ? [
+        // A believable day: a night of crying, a few doorbells, one glass alarm.
+        ...[22.5, 21.4, 20.2, 19.9, 19.6, 18.1, 17.9, 6.3, 6.1].map((h) => ({ s: 'Baby cry, infant cry',
+          a: { flow_name: 'Nursery', confidence: 0.8 + (h % 1) / 10, timestamp: iso(now - 3600e3 * h) }, lu: (now - 3600e3 * h) / 1000 })),
+        ...[9.2, 4.6, 2.1, 2.0].map((h) => ({ s: 'Doorbell',
+          a: { flow_name: 'Doorbell', confidence: 0.88, timestamp: iso(now - 3600e3 * h) }, lu: (now - 3600e3 * h) / 1000 })),
         { s: 'Glass', a: { flow_name: 'Security', confidence: 0.74, timestamp: iso(now - 3600e3 * 5) }, lu: (now - 3600e3 * 5) / 1000 },
-        { s: 'Doorbell', a: { flow_name: 'Doorbell', confidence: 0.88, timestamp: iso(now - 3600e3 * 2) }, lu: (now - 3600e3 * 2) / 1000 },
         { s: 'Baby cry, infant cry', a: { flow_name: 'Nursery', confidence: 0.91, timestamp: iso(now - 120000) }, lu: (now - 120000) / 1000 },
       ] : [] }),
     };
@@ -81,6 +95,9 @@
       hass = { ...hass, states: { ...hass.states,
         'sensor.bedroom_phone_last_sound': { state: 'Dog', last_updated: iso(t), attributes: { flow_name: 'Security', confidence: 0.83, timestamp: iso(t) } },
         'binary_sensor.bedroom_phone_sound_active': { state: 'on', attributes: {} },
+        'binary_sensor.bedroom_phone_security': { entity_id: 'binary_sensor.bedroom_phone_security', state: 'on', attributes: { flow_name: 'Security', sound_class: 'Dog', last_heard: iso(t), detections_today: 2 } },
+        'sensor.bedroom_phone_detections_today': { state: '15', attributes: { top_sound: 'Baby cry, infant cry' } },
+        'sensor.bedroom_phone_confidence': { state: '83', attributes: {} },
         'sensor.bedroom_phone_last_seen': { state: iso(t), attributes: {} } } };
       c1.hass = hass;
     };
