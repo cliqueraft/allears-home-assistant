@@ -5,9 +5,19 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    RestoreSensor,
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, EntityCategory
+from homeassistant.const import (
+    PERCENTAGE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+    EntityCategory,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -17,20 +27,25 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import (
     ALLEARS_APP_IDENTIFIER,
     ATTR_CONFIDENCE,
+    ATTR_FLOW_COUNTS,
     ATTR_FLOW_NAME,
     ATTR_SOUND_CLASS,
+    ATTR_SOUND_COUNTS,
     ATTR_TIMESTAMP,
+    ATTR_TOP_SOUND,
     CONF_DEVICE_NAME,
     DEFAULT_DEVICE_NAME,
     DOMAIN,
     ICON_MICROPHONE,
     ICON_WAVES,
+    SENSOR_CONFIDENCE,
+    SENSOR_DETECTIONS_TODAY,
     SENSOR_LAST_FLOW,
     SENSOR_LAST_SEEN,
     SENSOR_LAST_SOUND,
     VERSION,
 )
-from .coordinator import AllEarsDataUpdateCoordinator
+from .coordinator import DATA_EVENT_SEQ, AllEarsDataUpdateCoordinator
 
 
 def _epoch_ms_to_iso8601(epoch_ms: int) -> str:
@@ -63,6 +78,8 @@ async def async_setup_entry(
             AllEarsLastSoundSensor(coordinator, entry),
             AllEarsLastFlowSensor(coordinator, entry),
             AllEarsLastSeenSensor(coordinator, entry),
+            AllEarsDetectionsTodaySensor(coordinator, entry),
+            AllEarsConfidenceSensor(coordinator, entry),
         ]
     )
 
@@ -207,3 +224,89 @@ class AllEarsLastSeenSensor(
     def native_value(self) -> datetime | None:
         """Return the last-seen time."""
         return self.coordinator.last_seen
+
+
+class AllEarsDetectionsTodaySensor(
+    CoordinatorEntity[AllEarsDataUpdateCoordinator], SensorEntity
+):
+    """How many sounds the phone reported today, with a per-flow breakdown.
+
+    Resets at local midnight. The counters live in the coordinator's storage,
+    so a restart keeps them.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = SENSOR_DETECTIONS_TODAY
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_icon = "mdi:counter"
+
+    def __init__(
+        self, coordinator: AllEarsDataUpdateCoordinator, entry: ConfigEntry
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)  # type: ignore[call-arg]
+        self._attr_unique_id = f"{entry.entry_id}_{SENSOR_DETECTIONS_TODAY}"
+        self._attr_device_info = _build_device_info(entry)
+
+    @property
+    def native_value(self) -> int:
+        """Detections since midnight."""
+        return self.coordinator.count_today
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Counts per flow and per sound, and today's most frequent sound."""
+        return {
+            ATTR_FLOW_COUNTS: dict(self.coordinator.flow_counts),
+            ATTR_SOUND_COUNTS: dict(
+                sorted(
+                    self.coordinator.sound_counts.items(),
+                    key=lambda kv: kv[1],
+                    reverse=True,
+                )[:10]
+            ),
+            ATTR_TOP_SOUND: self.coordinator.top_sound,
+        }
+
+
+class AllEarsConfidenceSensor(
+    CoordinatorEntity[AllEarsDataUpdateCoordinator], RestoreSensor
+):
+    """Confidence of the latest detection, in percent, for history graphs."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = SENSOR_CONFIDENCE
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 0
+    _attr_icon = "mdi:gauge"
+
+    def __init__(
+        self, coordinator: AllEarsDataUpdateCoordinator, entry: ConfigEntry
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)  # type: ignore[call-arg]
+        self._attr_unique_id = f"{entry.entry_id}_{SENSOR_CONFIDENCE}"
+        self._attr_device_info = _build_device_info(entry)
+        self._value: float | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last confidence after a restart."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_sensor_data()
+        if last is not None and isinstance(last.native_value, (int, float)):
+            self._value = float(last.native_value)
+
+    def _handle_coordinator_update(self) -> None:
+        """Take the confidence of each new sound; clear on clear history."""
+        data = self.coordinator.data or {}
+        if not data:
+            self._value = None
+        elif data.get(DATA_EVENT_SEQ) is not None and ATTR_CONFIDENCE in data:
+            self._value = round(float(data[ATTR_CONFIDENCE]) * 100, 1)
+        super()._handle_coordinator_update()
+
+    @property
+    def native_value(self) -> float | None:
+        """Confidence in percent."""
+        return self._value

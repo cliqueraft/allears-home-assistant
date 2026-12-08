@@ -25,13 +25,11 @@ SENSOR_LAST_FLOW: Final[str] = "last_flow"
 DATA_COORDINATOR: Final[str] = "coordinator"
 DATA_SERVICES_SETUP: Final[str] = "services_setup"
 
-VERSION: Final[str] = "1.2.1"
+VERSION: Final[str] = "1.3.0"
 
 BINARY_SENSOR_ACTIVE: Final[str] = "sound_active"
 BINARY_SENSOR_ACTIVE_WINDOW_SECONDS: Final[int] = 30
 
-# "select" added here to enable the Active Flow Filter entity.
-# Add future platforms (e.g. "number", "button") here as the product grows.
 PLATFORMS: Final[list[str]] = ["sensor", "binary_sensor", "select"]
 
 # Event data key that ties a sound event to the HA device it came from, so
@@ -94,3 +92,22 @@ SELECT_ALL_FLOWS: Final[str] = "All Flows"
 # Fired on the HA event bus when the user picks a flow in the card dropdown.
 # Automation trigger:  event_type: allears_flow_selected
 EVENT_FLOW_SELECTED: Final[str] = "allears_flow_selected"
+
+# ── Insight entities (1.3) ───────────────────────────────────────────────────
+SENSOR_DETECTIONS_TODAY: Final[str] = "detections_today"
+SENSOR_CONFIDENCE: Final[str] = "last_confidence"
+# Per-flow binary sensors: unique id is f"{entry_id}_{FLOW_ACTIVE_PREFIX}{slug}".
+FLOW_ACTIVE_PREFIX: Final[str] = "flow_active_"
+ATTR_FLOW_COUNTS: Final[str] = "by_flow"
+ATTR_SOUND_COUNTS: Final[str] = "by_sound"
+ATTR_TOP_SOUND: Final[str] = "top_sound"
+ATTR_LAST_HEARD: Final[str] = "last_heard"
+ATTR_COUNT_TODAY: Final[str] = "detections_today"
+
+# ── Pairing (QR code shown in the config flow, scanned by the app) ──────────
+# The QR holds  allears://pair/<base64url JSON>  with keys v, name, local,
+# remote. The alphabet is URL- and HTML-attribute-safe, so it can sit inside
+# <ha-qr-code data="..."> in a translated description untouched.
+PAIRING_SCHEME: Final[str] = "allears://pair/"
+PAIRING_VERSION: Final[int] = 1
+CONF_NEW_WEBHOOK: Final[str] = "new_webhook"

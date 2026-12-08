@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-08
+
+### Security
+- New webhook ids come from Home Assistant's `webhook.async_generate_id()`
+  (64 hex characters, 256 bits) instead of 16 hex characters. Thanks to
+  frenck for the review note on the HACS submission.
+- **Configure → Replace the webhook URL** gives an existing phone a new,
+  long id and stops the old URL. Use it for phones added before 1.3.
+- Unloading an entry now unregisters the webhook id it registered, so a
+  replaced URL stops working at once.
+
+### Added
+- **Pair by QR code.** The setup screen and **Configure** show a QR code;
+  in AllEars, tap **Scan QR** in a flow's Trigger Webhook action. The code
+  holds the home and (if set up) remote URL. No more typing a long URL.
+- **One binary sensor per flow** (e.g. `binary_sensor.bedroom_phone_doorbell`):
+  on for 30 seconds when that flow fires, with the flow's last sound, when
+  it was heard and today's count. Added as the app syncs flows, removed when
+  a flow is deleted in the app.
+- **Detections today** sensor with per-flow and per-sound counts and the
+  most heard sound. Resets at midnight, survives restarts.
+- **Confidence** sensor (%), so confidence can be graphed.
+- **Logbook** entries read "heard Dog (Doorbell, 87%)", also on the device page.
+- **Diagnostics** download (webhook id redacted).
+- Card: today's numbers, a 24-hour activity chart, a tile per flow that
+  lights up when it fires (tap to filter), and the setup steps now point to
+  the QR code.
+
+### Changed
+- `allears.test_webhook` no longer counts towards today's numbers or adds
+  "Test Flow" to the flow list.
+
 ## [1.2.1] - 2026-11-27
 
 ### Fixed

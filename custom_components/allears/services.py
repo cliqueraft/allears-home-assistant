@@ -65,7 +65,8 @@ async def async_test_webhook(hass: HomeAssistant, call: ServiceCall) -> None:
                 ATTR_SOUND_CLASS: "Test Sound",
                 ATTR_CONFIDENCE: 1.0,
                 ATTR_TIMESTAMP: int(time.time() * 1000),
-            }
+            },
+            count=False,
         )
 
     _LOGGER.debug("Test webhook event fired by user %s", call.context.user_id)
